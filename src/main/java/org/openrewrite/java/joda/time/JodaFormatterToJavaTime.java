@@ -290,15 +290,9 @@ public class JodaFormatterToJavaTime extends Recipe {
 
             private boolean isUnchangedConstant(Expression pattern) {
                 JavaType.Variable variable = pattern instanceof J.Identifier ? ((J.Identifier) pattern).getFieldType() : null;
-                if (variable == null || !variable.hasFlags(Flag.Final)) {
-                    return false;
-                }
-                Expression initializer = initializer(pattern);
-                if (initializer instanceof J.Literal && ((J.Literal) initializer).getValue() instanceof String) {
-                    String value = (String) ((J.Literal) initializer).getValue();
-                    return value.equals(translatePattern(value));
-                }
-                return false;
+                Expression initializer = variable != null && variable.hasFlags(Flag.Final) ? initializer(pattern) : null;
+                return initializer instanceof J.Literal &&
+                       String.valueOf(((J.Literal) initializer).getValue()).equals(translatedLiteral(initializer));
             }
 
             private @Nullable Expression initializer(Expression expression) {

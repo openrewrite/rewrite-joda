@@ -479,24 +479,14 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                     return tree;
                 }
                 scanSharedSignatures(source, candidate, declaredTypes);
-                new JavaIsoVisitor<Set<UUID>>() {
-                    @Override
-                    public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<UUID> parses) {
-                        if (DATE_TIME_PARSE_FORMATTER.matches(method) ||
-                                JODA_TIME_PARSE.matches(method) && method.getMethodType() != null &&
-                                !"org.joda.time.Duration".equals(method.getMethodType().getDeclaringType().getFullyQualifiedName()) &&
-                                !parsesTheSame(method.getMethodType().getDeclaringType(), method.getArguments().get(0))) {
-                            parses.add(method.getId());
-                        }
-                        return super.visitMethodInvocation(method, parses);
-                    }
-                }.visit(source, candidate.jodaParses);
                 if (source instanceof J.CompilationUnit) {
                     try {
                         Tree migrated = migrate(source, ctx);
                         new MigrationVerifier(candidate).visit(migrated, ctx);
-                        candidate.scanned = new WeakReference<>(source);
-                        candidate.migrated = new SoftReference<>(migrated);
+                        if (candidate.problems.isEmpty()) {
+                            candidate.scanned = new WeakReference<>(source);
+                            candidate.migrated = new SoftReference<>(migrated);
+                        }
                     } catch (Exception e) {
                         candidate.problems.add("The migration failed: " + e.getMessage());
                     }
@@ -549,6 +539,11 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                     maybeRemoveImport(_import.getTypeName());
                 }
                 return _import;
+            }
+
+            @Override
+            public J.ClassDeclaration visitClassDeclaration(J.ClassDeclaration classDecl, ExecutionContext ctx) {
+                return classDecl;
             }
         }.visit(migrated, ctx);
         for (Recipe recipe : TYPE_MIGRATION) {
@@ -638,8 +633,6 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         TypesInUse typesInUse = source.getTypesInUse();
         for (JavaType type : typesInUse.getTypesInUse()) {
             collectJodaTypes(type, candidate.jodaTypes, 0);
-        }
-        for (JavaType type : typesInUse.getTypesInUse()) {
             JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
             if (fq != null && !isJodaTime(fq) && fq.getFullyQualifiedName().toLowerCase(Locale.ROOT).contains("joda")) {
                 candidate.problems.add("Uses `" + fq.getFullyQualifiedName() + "`, which integrates with Joda-Time");
@@ -686,7 +679,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                     // a utility class named after Joda-Time is not an integration; one that plugs into a framework or
                     // looks values up by type is
                     boolean pluggedIn = type != null && (!type.getInterfaces().isEmpty() ||
-                            type.getSupertype() != null && !"java.lang.Object".equals(type.getSupertype().getFullyQualifiedName())) ||
+                            type.getSupertype() != null && !TypeUtils.isObject(type.getSupertype())) ||
                             isRegisteredByAnnotationOrOverload(classDecl);
                     if (jodaNamed && (pluggedIn || c.pinnedTypes.size() + c.runtimeTestedTypes.size() > typeLookups)) {
                         for (String jodaType : c.jodaTypes.keySet()) {
@@ -766,6 +759,12 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
                 @Override
                 public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Candidate c) {
+                    if (DATE_TIME_PARSE_FORMATTER.matches(method) ||
+                        JODA_TIME_PARSE.matches(method) && method.getMethodType() != null &&
+                        !TypeUtils.isOfClassType(method.getMethodType().getDeclaringType(), "org.joda.time.Duration") &&
+                        !parsesTheSame(method.getMethodType().getDeclaringType(), method.getArguments().get(0))) {
+                        c.jodaParses.add(method.getId());
+                    }
                     passesAsObject(method.getMethodType(), method.getArguments(), c);
                     return super.visitMethodInvocation(method, c);
                 }
@@ -787,7 +786,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                             parameter = ((JavaType.Array) parameter).getElemType();
                         }
                         JavaType.FullyQualified argument = TypeUtils.asFullyQualified(arguments.get(i).getType());
-                        if (TypeUtils.isOfClassType(parameter, "java.lang.Object") && argument != null && isJodaTime(argument)) {
+                        if (TypeUtils.isObject(parameter) && argument != null && isJodaTime(argument)) {
                             c.passedAsObject.putIfAbsent(argument.getFullyQualifiedName(), argument);
                         }
                     }
@@ -820,23 +819,23 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                 public J.Annotation visitAnnotation(J.Annotation annotation, Candidate c) {
                     if (annotation.getArguments() != null) {
                         boolean hibernateType = TypeUtils.isOfClassType(annotation.getType(), "org.hibernate.annotations.Type");
+                        JavaType.FullyQualified annotated = TypeUtils.asFullyQualified(annotatedType());
+                        String jodaAnnotated = annotated != null && isJodaTime(annotated) ? annotated.getFullyQualifiedName() : null;
                         for (Expression argument : annotation.getArguments()) {
                             Expression value = argument instanceof J.Assignment ? ((J.Assignment) argument).getAssignment() : argument;
                             if (value instanceof J.Literal && ((J.Literal) value).getValue() instanceof String) {
                                 String text = (String) ((J.Literal) value).getValue();
                                 if (hibernateType) {
                                     c.typeAliases.add(text);
-                                    JavaType.FullyQualified aliased = TypeUtils.asFullyQualified(annotatedType());
-                                    if (aliased != null && isJodaTime(aliased)) {
-                                        c.aliasedTypes.putIfAbsent(text, aliased.getFullyQualifiedName());
+                                    if (jodaAnnotated != null) {
+                                        c.aliasedTypes.putIfAbsent(text, jodaAnnotated);
                                     }
                                 }
                                 if (text.contains("org.joda.time") || text.contains("dateandtime.joda")) {
                                     // the framework maps the annotated member with a Joda-Time specific type, which every other
                                     // member of this type relies on as well
-                                    JavaType.FullyQualified mapped = TypeUtils.asFullyQualified(annotatedType());
-                                    if (mapped != null && isJodaTime(mapped)) {
-                                        c.pinnedTypes.putIfAbsent(mapped.getFullyQualifiedName(), "is mapped with `" + text + "` in `" + source.getSourcePath() + "`");
+                                    if (jodaAnnotated != null) {
+                                        c.pinnedTypes.putIfAbsent(jodaAnnotated, "is mapped with `" + text + "` in `" + source.getSourcePath() + "`");
                                     }
                                 }
                             }
@@ -905,8 +904,9 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
     /// configuration names, which are looked up by name at runtime.
     private static void scanXml(SourceFile xml, Accumulator acc) {
         String text = XML_COMMENT_OR_CDATA.matcher(xml.printAll()).replaceAll("");
+        boolean hasTypedefs = text.contains("<typedef");
         Matcher typedef = XML_TYPEDEF.matcher(text);
-        while (typedef.find()) {
+        while (hasTypedefs && typedef.find()) {
             Matcher name = XML_TYPEDEF_NAME.matcher(typedef.group(1));
             Matcher typeClass = XML_TYPEDEF_CLASS.matcher(typedef.group(1));
             if (name.find() && typeClass.find() && typeClass.group(1).toLowerCase(Locale.ROOT).contains("joda")) {
@@ -925,7 +925,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         }
         Map<String, String> named = new HashMap<>();
         // build and static analysis descriptors name Joda-Time types without anything looking them up at runtime
-        if (!XML_NOT_CONFIGURATION.matcher(xml.getSourcePath().toString().replace('\\', '/')).find()) {
+        if (text.contains("org.joda.time") && !XML_NOT_CONFIGURATION.matcher(xml.getSourcePath().toString().replace('\\', '/')).find()) {
             Matcher reference = XML_JODA_TIME_TYPE_REFERENCE.matcher(text);
             while (reference.find()) {
                 String jodaType = reference.group(2) != null ? reference.group(2) : reference.group(4);
@@ -962,11 +962,13 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                 if (!mentionsJodaTime(method, 0)) {
                     continue;
                 }
-                boolean abstractMethod = method.hasFlags(Flag.Abstract) || ancestor.getKind() == JavaType.FullyQualified.Kind.Interface;
-                if (declares(type, method)) {
-                    share(method, candidate, declaredTypes);
-                } else if (abstractMethod) {
-                    share(method, candidate, declaredTypes);
+                boolean overridden = type.getMethods().stream().anyMatch(declared -> declared.getName().equals(method.getName()) &&
+                        declared.getParameterTypes().size() == method.getParameterTypes().size());
+                if (!overridden && !method.hasFlags(Flag.Abstract) && ancestor.getKind() != JavaType.FullyQualified.Kind.Interface) {
+                    continue;
+                }
+                share(method, candidate, declaredTypes);
+                if (!overridden) {
                     for (JavaType.FullyQualified provider : ancestors) {
                         if (provider != ancestor && provider.getKind() != JavaType.FullyQualified.Kind.Interface) {
                             for (JavaType.Method implementation : provider.getMethods()) {
@@ -994,15 +996,6 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                 collectSupertypes(supertype, ancestors, seen, depth + 1);
             }
         }
-    }
-
-    private static boolean declares(JavaType.FullyQualified type, JavaType.Method method) {
-        for (JavaType.Method declared : type.getMethods()) {
-            if (declared.getName().equals(method.getName()) && declared.getParameterTypes().size() == method.getParameterTypes().size()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void collectTypeDefs(JavaSourceFile source, Map<String, String> jodaTypeAliases) {
@@ -1093,7 +1086,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             if (_import.isStatic() && !"*".equals(_import.getQualid().getSimpleName())) {
                 Class<?> owner = javaTimeClass(_import.getTypeName());
                 String member = _import.getQualid().getSimpleName();
-                if (owner != null && field(owner, member) == null && Arrays.stream(owner.getMethods()).noneMatch(m -> m.getName().equals(member))) {
+                if (owner != null && !hasMember(owner, member)) {
                     candidate.problems.add("`" + owner.getSimpleName() + "." + member + "` does not exist");
                 }
             }
@@ -1138,8 +1131,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         public J.MemberReference visitMemberReference(J.MemberReference memberRef, ExecutionContext ctx) {
             Class<?> owner = javaTimeClass(memberRef.getContaining().getType());
             String name = memberRef.getReference().getSimpleName();
-            if (owner != null && !"new".equals(name) && getCursor().firstEnclosing(Javadoc.class) == null &&
-                    field(owner, name) == null && Arrays.stream(owner.getMethods()).noneMatch(m -> m.getName().equals(name))) {
+            if (owner != null && !"new".equals(name) && getCursor().firstEnclosing(Javadoc.class) == null && !hasMember(owner, name)) {
                 candidate.problems.add("References `" + owner.getSimpleName() + "::" + name + "`, which has no `java.time` equivalent");
             }
             return super.visitMemberReference(memberRef, ctx);
@@ -1150,7 +1142,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             JavaType.Variable fieldType = identifier.getFieldType();
             if (fieldType != null) {
                 Class<?> owner = javaTimeClass(fieldType.getOwner());
-                if (owner != null && !"class".equals(identifier.getSimpleName()) && field(owner, identifier.getSimpleName()) == null) {
+                if (owner != null && !"class".equals(identifier.getSimpleName()) && !PUBLIC_FIELD_NAMES.get(owner).contains(identifier.getSimpleName())) {
                     candidate.problems.add("`" + owner.getSimpleName() + "." + identifier.getSimpleName() + "` does not exist");
                 }
             }
@@ -1253,25 +1245,41 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         }).orElse(null);
     }
 
-    private static @Nullable Field field(Class<?> owner, String name) {
-        try {
-            return owner.getField(name);
-        } catch (NoSuchFieldException e) {
-            return null;
+    private static final ClassValue<Method[]> PUBLIC_METHODS = new ClassValue<Method[]>() {
+        @Override
+        protected Method[] computeValue(Class<?> type) {
+            return type.getMethods();
         }
+    };
+
+    private static final ClassValue<Set<String>> PUBLIC_FIELD_NAMES = new ClassValue<Set<String>>() {
+        @Override
+        protected Set<String> computeValue(Class<?> type) {
+            Set<String> names = new HashSet<>();
+            for (Field field : type.getFields()) {
+                names.add(field.getName());
+            }
+            return names;
+        }
+    };
+
+    private static boolean hasMember(Class<?> owner, String name) {
+        return PUBLIC_FIELD_NAMES.get(owner).contains(name) ||
+               Arrays.stream(PUBLIC_METHODS.get(owner)).anyMatch(m -> m.getName().equals(name));
     }
 
     private static boolean hasMethod(Class<?> receiver, String name, boolean isStatic, List<Expression> arguments,
                                      @Nullable JavaType returnType) {
         List<Expression> args = arguments.size() == 1 && arguments.get(0) instanceof J.Empty ? emptyList() : arguments;
-        for (Method method : receiver.getMethods()) {
+        for (Method method : PUBLIC_METHODS.get(receiver)) {
             if (!method.getName().equals(name) || Modifier.isStatic(method.getModifiers()) != isStatic ||
                     method.getParameterCount() != args.size()) {
                 continue;
             }
+            Class<?>[] parameterTypes = method.getParameterTypes();
             boolean argumentsFit = true;
             for (int i = 0; i < args.size() && argumentsFit; i++) {
-                argumentsFit = accepts(method.getParameterTypes()[i], args.get(i).getType());
+                argumentsFit = accepts(parameterTypes[i], args.get(i).getType());
             }
             if (argumentsFit && (method.getGenericReturnType() instanceof TypeVariable || returns(method.getReturnType(), returnType))) {
                 return true;
@@ -1290,14 +1298,11 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
     }
 
     private static boolean returns(Class<?> actual, @Nullable JavaType expected) {
-        if (expected instanceof JavaType.Primitive) {
-            Class<?> expectedClass = primitiveClass((JavaType.Primitive) expected);
-            return expectedClass == null || isConvertible(actual, expectedClass);
-        }
         if (isJodaTime(expected)) {
             return false;
         }
-        Class<?> expectedClass = jdkClass(expected);
+        Class<?> expectedClass = expected instanceof JavaType.Primitive ?
+                primitiveClass((JavaType.Primitive) expected) : jdkClass(expected);
         return expectedClass == null || isConvertible(actual, expectedClass);
     }
 
