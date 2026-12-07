@@ -727,6 +727,55 @@ class NoJodaTimeTest implements RewriteTest {
     }
 
     @Test
+    void jodaNamedTestDoesNotKeepTypesOnJodaTime() {
+        rewriteRun(
+          spec -> spec.parser(JavaParser.fromJavaVersion()
+            .classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1")
+            .dependsOn(
+              """
+                package org.junit.jupiter.api;
+                public @interface Test {}
+                """
+            )),
+          //language=java
+          java(
+            """
+              import org.joda.time.DateTime;
+              import org.junit.jupiter.api.Test;
+
+              class JodaUtilsTest {
+                  @Test
+                  void before() {
+                      DateTime.now().isBefore(DateTime.now());
+                  }
+              }
+              """
+          ),
+          //language=java
+          java(
+            """
+              import org.joda.time.DateTime;
+
+              class Event {
+                  DateTime created() {
+                      return DateTime.now();
+                  }
+              }
+              """,
+            """
+              import java.time.ZonedDateTime;
+
+              class Event {
+                  ZonedDateTime created() {
+                      return ZonedDateTime.now();
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void leaveTypesMappedWithJodaTimeUserTypesOnJodaTime() {
         rewriteRun(
           spec -> spec.parser(JavaParser.fromJavaVersion()

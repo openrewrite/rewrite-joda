@@ -148,6 +148,13 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             "LocalDateTime", "LocalDate", "LocalTime", "DateTimeZone", "DateTime", "DateMidnight", "Instant",
             "Interval", "Duration", "Period", "MonthDay", "YearMonth");
     private static final Pattern XML_COMMENT_OR_CDATA = Pattern.compile("<!--.*?-->|<!\\[CDATA\\[.*?]]>", Pattern.DOTALL);
+    /// Annotations that document or test a class rather than register it with a framework.
+    private static final List<String> NON_REGISTERING_ANNOTATION_PACKAGES = Arrays.asList(
+            "java.lang.", "org.junit.", "org.testng.", "org.jspecify.", "org.jetbrains.annotations.", "lombok.",
+            "com.google.common.annotations.", "edu.umd.cs.findbugs.annotations.", "org.checkerframework.");
+    private static final Set<String> NULLNESS_ANNOTATIONS = new HashSet<>(Arrays.asList(
+            "Nullable", "Nonnull", "NonNull", "NotNull", "CheckForNull"));
+
     private static final Pattern XML_NOT_CONFIGURATION = Pattern.compile(
             "(^|/)pom\\.xml$|spotbugs|findbugs|checkstyle|pmd|suppressions|forbidden|ruleset", Pattern.CASE_INSENSITIVE);
 
@@ -713,7 +720,12 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                 private boolean hasFrameworkAnnotation(List<J.Annotation> annotations) {
                     for (J.Annotation annotation : annotations) {
                         JavaType.FullyQualified type = TypeUtils.asFullyQualified(annotation.getType());
-                        if (type == null || !type.getFullyQualifiedName().startsWith("java.lang.")) {
+                        if (type == null) {
+                            return true;
+                        }
+                        String name = type.getFullyQualifiedName();
+                        if (NON_REGISTERING_ANNOTATION_PACKAGES.stream().noneMatch(name::startsWith) &&
+                            !NULLNESS_ANNOTATIONS.contains(type.getClassName())) {
                             return true;
                         }
                     }
