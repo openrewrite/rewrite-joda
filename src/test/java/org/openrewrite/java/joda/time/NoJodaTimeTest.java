@@ -44,10 +44,8 @@ class NoJodaTimeTest implements RewriteTest {
     @Test
     void migrateJodaTime() {
         rewriteRun(
-          // ThreeTen-Extra is only added once the first cycle has migrated the source to `org.threeten.extra.Interval`
           // ChangeType renames the types in a call's Joda-Time method but keeps the method, such as plusDays(int)
-          spec -> spec.expectedCyclesThatMakeChanges(2)
-            .recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
           mavenProject("foo",
             srcMainJava(
               // language=java
@@ -977,6 +975,39 @@ class NoJodaTimeTest implements RewriteTest {
         @Override
         public void defaults(RecipeSpec spec) {
             NoJodaTimeTest.this.defaults(spec);
+        }
+
+        @Test
+        void doNotAddThreeTenExtraForIntervalLeftOnJodaTime() {
+            rewriteRun(
+              mavenProject("foo",
+                srcMainJava(
+                  //language=java
+                  java(
+                    """
+                      import org.joda.time.Interval;
+
+                      class A {
+                          boolean isInterval(Object o) {
+                              return o instanceof Interval;
+                          }
+                      }
+                      """
+                  ),
+                  //language=xml
+                  pomXml(
+                    """
+                      <project>
+                          <modelVersion>4.0.0</modelVersion>
+                          <groupId>com.example</groupId>
+                          <artifactId>foo</artifactId>
+                          <version>1.0.0</version>
+                      </project>
+                      """
+                  )
+                )
+              )
+            );
         }
 
         @Test

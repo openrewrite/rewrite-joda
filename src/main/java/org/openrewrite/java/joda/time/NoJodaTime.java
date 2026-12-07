@@ -26,7 +26,12 @@ import org.openrewrite.java.JavaIsoVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.internal.TypesInUse;
 import org.openrewrite.java.joda.time.table.JodaTimeMigrationBlockers;
+import org.openrewrite.java.marker.JavaProject;
+import org.openrewrite.java.marker.JavaSourceSet;
+import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.*;
+import org.openrewrite.marker.Marker;
+import org.openrewrite.marker.Markers;
 
 import java.lang.ref.SoftReference;
 import java.lang.ref.WeakReference;
@@ -35,6 +40,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.TypeVariable;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -131,6 +137,8 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             new ChangeType("org.joda.time.LocalDateTime", "java.time.LocalDateTime", null)
     );
 
+    private static final String THREETEN_EXTRA_TYPES = "org.threeten.extra..*";
+
     private static final Map<String, Optional<Class<?>>> CLASSES = new ConcurrentHashMap<>();
 
     private static final MethodMatcher DATE_TIME_PARSE_FORMATTER = new MethodMatcher("org.joda.time.DateTime parse(String, org.joda.time.format.DateTimeFormatter)");
@@ -194,18 +202,8 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
     transient JodaTimeMigrationBlockers blockers = new JodaTimeMigrationBlockers(this);
 
-    @Override
-    public List<Recipe> getRecipeList() {
-        // in the next cycle, where the migrated sources use ThreeTen-Extra
-        return singletonList(new AddDependency("org.threeten", "threeten-extra", "1.8.0", null,
-                "org.threeten.extra.Interval", null, null, null, null, null, null, null, null, null));
-    }
-
-    @Override
-    public boolean causesAnotherCycle() {
-        // so that dependencies can be added for the `java.time` and ThreeTen-Extra types now in use
-        return true;
-    }
+    transient AddDependency addThreeTenExtra = new AddDependency("org.threeten", "threeten-extra", "1.8.0", null,
+            THREETEN_EXTRA_TYPES, null, null, null, null, null, null, null, null, null);
 
     public static class Accumulator {
         final Map<String, Path> typeDeclarations = new HashMap<>();
@@ -222,8 +220,13 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
         final Set<String> migrateDespiteTypeLookups;
 
-        Accumulator(Set<String> migrateDespiteTypeLookups) {
+        /// Scans the sources as they will be after the migration, so ThreeTen-Extra is added in the same cycle.
+        final AddDependency.Accumulator threeTenExtra;
+        boolean threeTenExtraScanned;
+
+        Accumulator(Set<String> migrateDespiteTypeLookups, AddDependency.Accumulator threeTenExtra) {
             this.migrateDespiteTypeLookups = migrateDespiteTypeLookups;
+            this.threeTenExtra = threeTenExtra;
         }
 
         @Nullable
@@ -420,18 +423,26 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         /// The dry run of the migration, reused when the same source file is migrated for real.
         @Nullable WeakReference<Tree> scanned;
         @Nullable SoftReference<Tree> migrated;
+
+        /// Where this source file lives when its migration uses ThreeTen-Extra, which then needs adding to that project.
+        @Nullable JavaProject threeTenExtraProject;
+        @Nullable String threeTenExtraSourceSet;
     }
 
     @Override
     public Accumulator getInitialValue(ExecutionContext ctx) {
-        return new Accumulator(migrateDespiteTypeLookups == null ? emptySet() : new HashSet<>(migrateDespiteTypeLookups));
+        return new Accumulator(migrateDespiteTypeLookups == null ? emptySet() : new HashSet<>(migrateDespiteTypeLookups),
+                addThreeTenExtra.getInitialValue(ctx));
     }
 
     @Override
     public TreeVisitor<?, ExecutionContext> getScanner(Accumulator acc) {
         return new TreeVisitor<Tree, ExecutionContext>() {
+            final TreeVisitor<?, ExecutionContext> threeTenExtraScanner = addThreeTenExtra.getScanner(acc.threeTenExtra);
+
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                threeTenExtraScanner.visit(tree, ctx);
                 if (tree instanceof SourceFile && ((SourceFile) tree).getSourcePath().toString().endsWith(".xml")) {
                     scanXml((SourceFile) tree, acc);
                 }
@@ -486,6 +497,10 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                         if (candidate.problems.isEmpty()) {
                             candidate.scanned = new WeakReference<>(source);
                             candidate.migrated = new SoftReference<>(migrated);
+                            if (new UsesType<>(THREETEN_EXTRA_TYPES, true).visit(migrated, ctx) != migrated) {
+                                candidate.threeTenExtraProject = source.getMarkers().findFirst(JavaProject.class).orElse(null);
+                                candidate.threeTenExtraSourceSet = source.getMarkers().findFirst(JavaSourceSet.class).map(JavaSourceSet::getName).orElse("main");
+                            }
                         }
                     } catch (Exception e) {
                         candidate.problems.add("The migration failed: " + e.getMessage());
@@ -502,6 +517,20 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         return new TreeVisitor<Tree, ExecutionContext>() {
             @Override
             public @Nullable Tree visit(@Nullable Tree tree, ExecutionContext ctx) {
+                if (!acc.threeTenExtraScanned) {
+                    acc.threeTenExtraScanned = true;
+                    TreeVisitor<?, ExecutionContext> scanner = addThreeTenExtra.getScanner(acc.threeTenExtra);
+                    for (Map.Entry<Path, Candidate> entry : acc.candidates.entrySet()) {
+                        Candidate candidate = entry.getValue();
+                        if (candidate.threeTenExtraSourceSet != null && !acc.blocked().containsKey(entry.getKey())) {
+                            scanner.visit(usingThreeTenExtra(candidate.threeTenExtraProject, candidate.threeTenExtraSourceSet), ctx);
+                        }
+                    }
+                }
+                TreeVisitor<?, ExecutionContext> threeTenExtraVisitor = addThreeTenExtra.getVisitor(acc.threeTenExtra);
+                if (tree instanceof SourceFile && threeTenExtraVisitor.isAcceptable((SourceFile) tree, ctx)) {
+                    tree = threeTenExtraVisitor.visit(tree, ctx);
+                }
                 if (!(tree instanceof JavaSourceFile)) {
                     return tree;
                 }
@@ -524,6 +553,21 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                 return tree;
             }
         };
+    }
+
+    /// `AddDependency` decides where to add ThreeTen-Extra by scanning the source files that use it, which only use it
+    /// once migrated, so it scans a stand-in for each migrated source file instead: one that imports ThreeTen-Extra
+    /// in the same project and source set.
+    private static J.CompilationUnit usingThreeTenExtra(@Nullable JavaProject project, String sourceSet) {
+        List<Marker> markers = new ArrayList<>();
+        markers.add(JavaSourceSet.build(sourceSet, emptyList()));
+        if (project != null) {
+            markers.add(project);
+        }
+        J.FieldAccess interval = TypeTree.build("org.threeten.extra.Interval");
+        J.Import anImport = new J.Import(Tree.randomId(), Space.EMPTY, Markers.EMPTY, JLeftPadded.build(false), interval, null);
+        return new J.CompilationUnit(Tree.randomId(), Space.EMPTY, Markers.build(markers), Paths.get("ThreeTenExtra.java"),
+                null, null, false, null, null, singletonList(JRightPadded.build(anImport)), emptyList(), Space.EMPTY);
     }
 
     private static Tree migrate(Tree tree, ExecutionContext ctx) {
