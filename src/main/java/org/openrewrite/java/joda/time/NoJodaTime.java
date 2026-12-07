@@ -149,6 +149,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             "LocalDateTime", "LocalDate", "LocalTime", "DateTimeZone", "DateTime", "DateMidnight", "Instant",
             "Interval", "Duration", "Period", "MonthDay", "YearMonth");
     private static final Pattern XML_COMMENT_OR_CDATA = Pattern.compile("<!--.*?-->|<!\\[CDATA\\[.*?]]>", Pattern.DOTALL);
+    private static final MethodMatcher JODA_TIME_PARSE = new MethodMatcher("org.joda.time..* parse(String)");
     /// Annotations that document or test a class rather than register it with a framework.
     private static final List<String> NON_REGISTERING_ANNOTATION_PACKAGES = Arrays.asList(
             "java.lang.", "org.junit.", "org.testng.", "org.jspecify.", "org.jetbrains.annotations.", "lombok.",
@@ -482,8 +483,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                     @Override
                     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Set<UUID> parses) {
                         if (DATE_TIME_PARSE_FORMATTER.matches(method) ||
-                                "parse".equals(method.getSimpleName()) && method.getArguments().size() == 1 &&
-                                method.getMethodType() != null && isJodaTime(method.getMethodType().getDeclaringType()) &&
+                                JODA_TIME_PARSE.matches(method) && method.getMethodType() != null &&
                                 !"org.joda.time.Duration".equals(method.getMethodType().getDeclaringType().getFullyQualifiedName()) &&
                                 !parsesTheSame(method.getMethodType().getDeclaringType(), method.getArguments().get(0))) {
                             parses.add(method.getId());
