@@ -28,6 +28,7 @@ import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
@@ -288,6 +289,10 @@ public class JodaFormatterToJavaTime extends Recipe {
             }
 
             private boolean isUnchangedConstant(Expression pattern) {
+                JavaType.Variable variable = pattern instanceof J.Identifier ? ((J.Identifier) pattern).getFieldType() : null;
+                if (variable == null || !variable.hasFlags(Flag.Final)) {
+                    return false;
+                }
                 Expression initializer = initializer(pattern);
                 if (initializer instanceof J.Literal && ((J.Literal) initializer).getValue() instanceof String) {
                     String value = (String) ((J.Literal) initializer).getValue();
