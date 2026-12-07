@@ -669,7 +669,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                         for (JavaType.FullyQualified supertype : supertypes) {
                             if (isJodaTime(supertype)) {
                                 c.problems.add("Extends or implements `" + supertype.getFullyQualifiedName() + "`");
-                                }
+                            }
                         }
                     }
                     int typeLookups = c.pinnedTypes.size() + c.runtimeTestedTypes.size();
