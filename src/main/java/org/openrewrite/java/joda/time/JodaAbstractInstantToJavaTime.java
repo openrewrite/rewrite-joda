@@ -27,7 +27,6 @@ import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;
-import org.openrewrite.java.tree.TypeUtils;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
@@ -58,9 +57,7 @@ public class JodaAbstractInstantToJavaTime extends Recipe {
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
                 Expression select = m.getSelect();
-                // a `ReadableInstant` becomes a `java.time.Instant`
-                boolean isInstant = select != null && (JodaTimeTypes.isInstant(select.getType()) ||
-                        TypeUtils.isOfClassType(select.getType(), "org.joda.time.ReadableInstant"));
+                boolean isInstant = select != null && JodaTimeTypes.isInstant(select.getType());
                 boolean isDateTime = select != null && JodaTimeTypes.isDateTime(select.getType());
                 if (!isInstant && !isDateTime) {
                     return m;

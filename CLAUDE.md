@@ -188,4 +188,3 @@ Recipes are organized into YAML files in `src/main/resources/META-INF/rewrite/`.
 - Documentation for recipes is available at https://docs.openrewrite.org/
 - Contributions should follow the [OpenRewrite contributing guide](https://github.com/openrewrite/.github/blob/main/CONTRIBUTING.md)
 - **Recipe development documentation** is available in the `./docs` submodule - consult this for detailed guidance on writing recipes, using JavaTemplate, and testing patterns
-- **Recipe writing lessons** are captured in `recipe-writing-lessons.md` - check this file for specific learnings and best practices discovered during recipe development, and continue adding new insights as they are discovered

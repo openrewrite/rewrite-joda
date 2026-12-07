@@ -28,6 +28,7 @@ import org.openrewrite.java.JavaVisitor;
 import org.openrewrite.java.MethodMatcher;
 import org.openrewrite.java.search.UsesType;
 import org.openrewrite.java.tree.Expression;
+import org.openrewrite.java.tree.Flag;
 import org.openrewrite.java.tree.J;
 import org.openrewrite.java.tree.JavaType;
 import org.openrewrite.java.tree.TypeUtils;
@@ -111,11 +112,13 @@ public class JodaFormatterToJavaTime extends Recipe {
                                 .imports("java.time.format.DateTimeFormatter").build()
                                 .apply(getCursor(), m.getCoordinates().replace());
                     }
-                    // a pattern that can not be checked is used as is
-                    maybeAddImport("java.time.format.DateTimeFormatter");
-                    return JavaTemplate.builder("DateTimeFormatter.ofPattern(#{any(String)})")
-                            .imports("java.time.format.DateTimeFormatter").build()
-                            .apply(getCursor(), m.getCoordinates().replace(), pattern);
+                    if (isUnchangedConstant(pattern)) {
+                        maybeAddImport("java.time.format.DateTimeFormatter");
+                        return JavaTemplate.builder("DateTimeFormatter.ofPattern(#{any(String)})")
+                                .imports("java.time.format.DateTimeFormatter").build()
+                                .apply(getCursor(), m.getCoordinates().replace(), pattern);
+                    }
+                    return m;
                 }
                 if (STYLE.matches(method) && STYLES.containsKey(m.getSimpleName())) {
                     maybeAddImport("java.time.format.DateTimeFormatter");
@@ -210,17 +213,19 @@ public class JodaFormatterToJavaTime extends Recipe {
             }
 
             /// Joda-Time fills in the fields that the text does not have: the zone of the formatter or the default zone,
-            /// and the start of the day. `java.time` only parses what is there, so when the pattern of the formatter is
-            /// known to be date only, the day is started explicitly.
+            /// and the start of the day. `java.time` only parses what is there, so the parse is only migrated when the
+            /// pattern of the formatter is known.
             private J parseZoned(J.MethodInvocation m, Expression text, @Nullable Expression formatter, String suffix) {
-                if (formatter == null) {
+                String pattern = formatter == null ? null : patternOf(formatter);
+                if (formatter == null || pattern == null || !hasLetter(pattern, "yYu") || !hasLetter(pattern, "ML") || !hasLetter(pattern, "dD")) {
                     return m;
                 }
-                String pattern = patternOf(formatter);
                 boolean zoned = hasZone(formatter);
                 maybeAddImport("java.time.ZonedDateTime");
-                if (pattern != null && hasLetter(pattern, "yYu") && hasLetter(pattern, "ML") && hasLetter(pattern, "dD") &&
-                    !hasLetter(pattern, "HhKkmsS") && (!zoned || JodaDateTimeToJavaTime.isSimple(formatter))) {
+                if (!hasLetter(pattern, "HhKkmsS")) {
+                    if (zoned && !JodaDateTimeToJavaTime.isSimple(formatter)) {
+                        return m;
+                    }
                     maybeAddImport("java.time.LocalDate");
                     maybeAddImport("java.time.ZoneId");
                     return JavaTemplate.builder("LocalDate.parse(#{any(java.lang.String)}, #{any(java.time.format.DateTimeFormatter)}).atStartOfDay(" +
@@ -281,6 +286,13 @@ public class JodaFormatterToJavaTime extends Recipe {
                     return translatePattern((String) ((J.Literal) pattern).getValue());
                 }
                 return null;
+            }
+
+            private boolean isUnchangedConstant(Expression pattern) {
+                JavaType.Variable variable = pattern instanceof J.Identifier ? ((J.Identifier) pattern).getFieldType() : null;
+                Expression initializer = variable != null && variable.hasFlags(Flag.Final) ? initializer(pattern) : null;
+                return initializer instanceof J.Literal &&
+                       String.valueOf(((J.Literal) initializer).getValue()).equals(translatedLiteral(initializer));
             }
 
             private @Nullable Expression initializer(Expression expression) {

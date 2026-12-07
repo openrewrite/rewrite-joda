@@ -32,7 +32,7 @@ class JodaTimeRecipeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipeFromResource("/META-INF/rewrite/no-joda-time.yml", "org.openrewrite.java.joda.time.NoJodaTime")
+          .recipe(new NoJodaTime(null))
           .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2"));
     }
 
@@ -604,8 +604,6 @@ class JodaTimeRecipeTest implements RewriteTest {
               """,
             """
               import java.time.ZonedDateTime;
-
-              import static java.time.ZonedDateTime.now;
 
               class A {
                   public void foo() {
