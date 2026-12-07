@@ -33,6 +33,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.TypeVariable;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -1272,7 +1273,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             for (int i = 0; i < args.size() && argumentsFit; i++) {
                 argumentsFit = accepts(method.getParameterTypes()[i], args.get(i).getType());
             }
-            if (argumentsFit && returns(method.getReturnType(), returnType)) {
+            if (argumentsFit && (method.getGenericReturnType() instanceof TypeVariable || returns(method.getReturnType(), returnType))) {
                 return true;
             }
         }
