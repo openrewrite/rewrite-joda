@@ -134,6 +134,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
     private static final Map<String, Optional<Class<?>>> CLASSES = new ConcurrentHashMap<>();
 
     private static final MethodMatcher DATE_TIME_PARSE_FORMATTER = new MethodMatcher("org.joda.time.DateTime parse(String, org.joda.time.format.DateTimeFormatter)");
+    private static final MethodMatcher JODA_TIME_PARSE = new MethodMatcher("org.joda.time..* parse(String)");
 
     private static final Pattern XML_TYPEDEF = Pattern.compile("<typedef\\b([^>]*)>");
     private static final Pattern XML_TYPEDEF_NAME = Pattern.compile("\\bname\\s*=\\s*\"([^\"]+)\"");
@@ -149,7 +150,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             "LocalDateTime", "LocalDate", "LocalTime", "DateTimeZone", "DateTime", "DateMidnight", "Instant",
             "Interval", "Duration", "Period", "MonthDay", "YearMonth");
     private static final Pattern XML_COMMENT_OR_CDATA = Pattern.compile("<!--.*?-->|<!\\[CDATA\\[.*?]]>", Pattern.DOTALL);
-    private static final MethodMatcher JODA_TIME_PARSE = new MethodMatcher("org.joda.time..* parse(String)");
+
     /// Annotations that document or test a class rather than register it with a framework.
     private static final List<String> NON_REGISTERING_ANNOTATION_PACKAGES = Arrays.asList(
             "java.lang.", "org.junit.", "org.testng.", "org.jspecify.", "org.jetbrains.annotations.", "lombok.",
