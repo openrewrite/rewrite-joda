@@ -56,7 +56,7 @@ import static java.util.Collections.singletonList;
 @EqualsAndHashCode(callSuper = false)
 public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
-    private static final List<Recipe> MIGRATION = Arrays.asList(
+    private static final List<Recipe> CALL_MIGRATION = Arrays.asList(
             // Rename methods first, while their receivers are still typed as Joda-Time
             new ChangeMethodName("org.joda.time.base.AbstractDateTime getHourOfDay()", "getHour", true, null),
             new ChangeMethodName("org.joda.time.base.AbstractDateTime getMinuteOfHour()", "getMinute", true, null),
@@ -102,9 +102,10 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
             new JodaDateMidnightToJavaTime(),
             new JodaInstantToJavaTime(),
             new JodaTimePeriodToJavaTime(),
-            new JodaPropertyToJavaTime(),
+            new JodaPropertyToJavaTime()
+    );
 
-            // And change the types last
+    private static final List<Recipe> TYPE_MIGRATION = Arrays.asList(
             new ChangeType("org.joda.time.DateTime", "java.time.ZonedDateTime", null),
             new ChangeType("org.joda.time.ReadableDateTime", "java.time.ZonedDateTime", null),
             new ChangeType("org.joda.time.base.BaseDateTime", "java.time.ZonedDateTime", null),
@@ -528,7 +529,20 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
     private static Tree migrate(Tree tree, ExecutionContext ctx) {
         Tree migrated = tree;
-        for (Recipe recipe : MIGRATION) {
+        for (Recipe recipe : CALL_MIGRATION) {
+            migrated = recipe.getVisitor().visit(migrated, ctx);
+        }
+        // a call rewritten above leaves its static import behind, which ChangeType would point at a missing member
+        migrated = new JavaIsoVisitor<ExecutionContext>() {
+            @Override
+            public J.Import visitImport(J.Import _import, ExecutionContext ctx) {
+                if (_import.isStatic() && _import.getTypeName().startsWith("org.joda.time.")) {
+                    maybeRemoveImport(_import.getTypeName());
+                }
+                return _import;
+            }
+        }.visit(migrated, ctx);
+        for (Recipe recipe : TYPE_MIGRATION) {
             migrated = recipe.getVisitor().visit(migrated, ctx);
         }
         return migrated;

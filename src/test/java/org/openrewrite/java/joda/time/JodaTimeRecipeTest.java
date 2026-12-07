@@ -605,8 +605,6 @@ class JodaTimeRecipeTest implements RewriteTest {
             """
               import java.time.ZonedDateTime;
 
-              import static java.time.ZonedDateTime.now;
-
               class A {
                   public void foo() {
                       ZonedDateTime.now();
