@@ -219,7 +219,6 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         /// Joda-Time types named in XML configuration, per XML file.
         final Map<Path, Map<String, String>> xmlPinnedTypes = new HashMap<>();
 
-        /// Joda-Time types that the user chose to migrate even where they are looked up by type.
         final Set<String> migrateDespiteTypeLookups;
 
         Accumulator(Set<String> migrateDespiteTypeLookups) {
