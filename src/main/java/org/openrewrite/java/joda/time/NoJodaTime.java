@@ -353,7 +353,8 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         }
 
         private static @Nullable Path generatedFrom(String type, Map<String, Path> typeDeclarations) {
-            int simpleNameStart = Math.max(type.lastIndexOf('.'), type.lastIndexOf('$')) + 1;
+            int simpleNameStart = type.startsWith("$AutoValue_", type.lastIndexOf('.') + 1) ? type.lastIndexOf('.') + 1 :
+                    Math.max(type.lastIndexOf('.'), type.lastIndexOf('$')) + 1;
             String packagePrefix = type.substring(0, simpleNameStart);
             String simpleName = type.substring(simpleNameStart);
             List<String> sources = new ArrayList<>();
