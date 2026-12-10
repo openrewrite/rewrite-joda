@@ -31,6 +31,9 @@ import org.openrewrite.java.tree.J;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
+
+import static java.util.stream.Collectors.toList;
 
 @Value
 @EqualsAndHashCode(callSuper = false)
@@ -40,15 +43,26 @@ public class JodaPropertyToJavaTime extends Recipe {
     String description = "Migrates the common uses of Joda-Time properties, such as `dayOfMonth().withMaximumValue()`, " +
             "`hourOfDay().roundFloorCopy()` and `monthOfYear().getAsText(locale)`, to their `java.time` equivalents.";
 
-    private static final MethodMatcher PROPERTY_METHOD = new MethodMatcher("org.joda.time.field.AbstractReadableInstantFieldProperty *(..)", true);
+    // withMaximumValue(), withMinimumValue() and roundFloorCopy() are declared on each instant type's
+    // nested Property class, not on AbstractReadableInstantFieldProperty, so every declaring class is named.
+    private static final List<MethodMatcher> PROPERTY_METHODS = Stream.of(
+                    "org.joda.time.field.AbstractReadableInstantFieldProperty",
+                    "org.joda.time.DateTime$Property",
+                    "org.joda.time.DateMidnight$Property",
+                    "org.joda.time.LocalDate$Property",
+                    "org.joda.time.LocalTime$Property",
+                    "org.joda.time.LocalDateTime$Property")
+            .map(type -> new MethodMatcher(type + " *(..)"))
+            .collect(toList());
 
     @Override
+    @SuppressWarnings("unchecked")
     public TreeVisitor<?, ExecutionContext> getVisitor() {
-        return Preconditions.check(new UsesMethod<>(PROPERTY_METHOD), new JavaVisitor<ExecutionContext>() {
+        return Preconditions.check(Preconditions.or(PROPERTY_METHODS.stream().map(UsesMethod<ExecutionContext>::new).toArray(TreeVisitor[]::new)), new JavaVisitor<ExecutionContext>() {
             @Override
             public J visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
                 J.MethodInvocation m = (J.MethodInvocation) super.visitMethodInvocation(method, ctx);
-                if (!PROPERTY_METHOD.matches(m) || !(m.getSelect() instanceof J.MethodInvocation)) {
+                if (PROPERTY_METHODS.stream().noneMatch(matcher -> matcher.matches(m)) || !(m.getSelect() instanceof J.MethodInvocation)) {
                     return m;
                 }
                 J.MethodInvocation property = (J.MethodInvocation) m.getSelect();
