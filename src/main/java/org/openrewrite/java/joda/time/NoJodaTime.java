@@ -33,8 +33,6 @@ import org.openrewrite.java.tree.*;
 import org.openrewrite.marker.Marker;
 import org.openrewrite.marker.Markers;
 
-import java.lang.ref.SoftReference;
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -423,10 +421,6 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
         /// Calls of the lenient Joda-Time `parse` methods, which must not survive the migration under a `java.time` name.
         final Set<UUID> jodaParses = new HashSet<>();
 
-        /// The dry run of the migration, reused when the same source file is migrated for real.
-        @Nullable WeakReference<Tree> scanned;
-        @Nullable SoftReference<Tree> migrated;
-
         /// Where this source file lives when its migration uses ThreeTen-Extra, which then needs adding to that project.
         @Nullable JavaProject threeTenExtraProject;
         @Nullable String threeTenExtraSourceSet;
@@ -498,8 +492,6 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                         Tree migrated = migrate(source, ctx);
                         new MigrationVerifier(candidate).visit(migrated, ctx);
                         if (candidate.problems.isEmpty()) {
-                            candidate.scanned = new WeakReference<>(source);
-                            candidate.migrated = new SoftReference<>(migrated);
                             if (new UsesType<>(THREETEN_EXTRA_TYPES, true).visit(migrated, ctx) != migrated) {
                                 candidate.threeTenExtraProject = source.getMarkers().findFirst(JavaProject.class).orElse(null);
                                 candidate.threeTenExtraSourceSet = source.getMarkers().findFirst(JavaSourceSet.class).map(JavaSourceSet::getName).orElse("main");
@@ -544,9 +536,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                 }
                 List<String> reasons = acc.blocked().get(path);
                 if (reasons == null) {
-                    Tree migrated = candidate.migrated == null || candidate.scanned == null || candidate.scanned.get() != tree ?
-                            null : candidate.migrated.get();
-                    return migrated != null ? migrated : migrate(tree, ctx);
+                    return migrate(tree, ctx);
                 }
                 if (acc.reported.add(path)) {
                     for (String reason : reasons) {
