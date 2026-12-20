@@ -423,6 +423,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
         /// Where this source file lives when its migration uses ThreeTen-Extra, which then needs adding to that project.
         @Nullable JavaProject threeTenExtraProject;
+
         @Nullable String threeTenExtraSourceSet;
     }
 
