@@ -86,7 +86,7 @@ class JodaAbstractInstantToJavaTimeTest implements RewriteTest {
               import java.time.temporal.ChronoUnit;
               import java.util.Comparator;
               import java.util.Date;
-              
+
               class A {
                   public void foo() {
                       ZonedDateTime.now().equals(ZonedDateTime.now());
