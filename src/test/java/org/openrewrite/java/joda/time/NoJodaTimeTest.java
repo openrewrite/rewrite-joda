@@ -25,7 +25,8 @@ import org.openrewrite.test.RecipeQualityValidation;
 import org.openrewrite.test.RecipeSpec;
 import org.openrewrite.test.RewriteTest;
 
-import static java.util.Collections.singletonList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openrewrite.java.Assertions.*;
 import static org.openrewrite.maven.Assertions.pomXml;
@@ -899,7 +900,7 @@ class NoJodaTimeTest implements RewriteTest {
     @Test
     void migrateTypesLookedUpByTypeWhenRequested() {
         rewriteRun(
-          spec -> spec.recipe(new NoJodaTime(singletonList("org.joda.time.DateTime"))),
+          spec -> spec.recipe(new NoJodaTime(List.of("org.joda.time.DateTime"))),
           //language=java
           java(
             """
@@ -941,7 +942,7 @@ class NoJodaTimeTest implements RewriteTest {
     @Test
     void migrateTypesLookedUpThroughASupertypeWhenRequested() {
         rewriteRun(
-          spec -> spec.recipe(new NoJodaTime(singletonList("org.joda.time.DateTime"))),
+          spec -> spec.recipe(new NoJodaTime(List.of("org.joda.time.DateTime"))),
           //language=java
           java(
             """
