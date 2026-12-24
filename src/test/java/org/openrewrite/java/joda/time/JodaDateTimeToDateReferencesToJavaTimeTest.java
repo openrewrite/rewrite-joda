@@ -41,6 +41,38 @@ class JodaDateTimeToDateReferencesToJavaTimeTest implements RewriteTest {
           .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
     }
 
+    @DocumentExample
+    @Test
+    void migrateUnboundDateTimeToDateReference() {
+        rewriteRun(
+          //language=java
+          java(
+            """
+              import java.util.Date;
+              import java.util.List;
+              import org.joda.time.DateTime;
+
+              class A {
+                  Date first(List<DateTime> dates) {
+                      return dates.stream().findFirst().map(DateTime::toDate).orElse(null);
+                  }
+              }
+              """,
+            """
+              import java.time.ZonedDateTime;
+              import java.util.Date;
+              import java.util.List;
+
+              class A {
+                  Date first(List<ZonedDateTime> dates) {
+                      return dates.stream().findFirst().map((ZonedDateTime dateTime) -> Date.from(dateTime.toInstant())).orElse(null);
+                  }
+              }
+              """
+          )
+        );
+    }
+
     @Test
     void migrateBoundReferenceWithCustomFunctionalInterface() {
         rewriteRun(
@@ -74,38 +106,6 @@ class JodaDateTimeToDateReferencesToJavaTimeTest implements RewriteTest {
 
                   Factory save(ZonedDateTime date) {
                       return ((Function<Instant, Supplier<Date>>) capturedInstant -> () -> Date.from(capturedInstant)).apply(date.toInstant())::get;
-                  }
-              }
-              """
-          )
-        );
-    }
-
-    @DocumentExample
-    @Test
-    void migrateUnboundDateTimeToDateReference() {
-        rewriteRun(
-          //language=java
-          java(
-            """
-              import java.util.Date;
-              import java.util.List;
-              import org.joda.time.DateTime;
-
-              class A {
-                  Date first(List<DateTime> dates) {
-                      return dates.stream().findFirst().map(DateTime::toDate).orElse(null);
-                  }
-              }
-              """,
-            """
-              import java.time.ZonedDateTime;
-              import java.util.Date;
-              import java.util.List;
-
-              class A {
-                  Date first(List<ZonedDateTime> dates) {
-                      return dates.stream().findFirst().map((ZonedDateTime dateTime) -> Date.from(dateTime.toInstant())).orElse(null);
                   }
               }
               """
