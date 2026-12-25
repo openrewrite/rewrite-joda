@@ -199,7 +199,7 @@ public class JodaFormatterToJavaTime extends Recipe {
                     maybeAddImport("java.time.format.DateTimeFormatter");
                     maybeAddImport("java.time.ZoneOffset");
                     JavaTemplate template = JavaTemplate.builder(receiver + ".format(DateTimeFormatter.ofPattern(\"" + escape(translated) + "\"" +
-                                    (withLocale ? ", #{any(java.util.Locale)}))" : "))"))
+                            (withLocale ? ", #{any(java.util.Locale)}))" : "))"))
                             .imports("java.time.format.DateTimeFormatter", "java.time.ZoneOffset").build();
                     return withLocale ?
                             template.apply(getCursor(), m.getCoordinates().replace(), m.getSelect(), m.getArguments().get(1)) :
@@ -229,7 +229,7 @@ public class JodaFormatterToJavaTime extends Recipe {
                     maybeAddImport("java.time.LocalDate");
                     maybeAddImport("java.time.ZoneId");
                     return JavaTemplate.builder("LocalDate.parse(#{any(java.lang.String)}, #{any(java.time.format.DateTimeFormatter)}).atStartOfDay(" +
-                                    (zoned ? "#{any(java.time.format.DateTimeFormatter)}.getZone()" : "ZoneId.systemDefault()") + ")" + suffix)
+                            (zoned ? "#{any(java.time.format.DateTimeFormatter)}.getZone()" : "ZoneId.systemDefault()") + ")" + suffix)
                             .imports("java.time.LocalDate", "java.time.ZoneId").build()
                             .apply(getCursor(), m.getCoordinates().replace(), zoned ? new Object[]{text, formatter, formatter} : new Object[]{text, formatter});
                 }
@@ -292,7 +292,7 @@ public class JodaFormatterToJavaTime extends Recipe {
                 JavaType.Variable variable = pattern instanceof J.Identifier ? ((J.Identifier) pattern).getFieldType() : null;
                 Expression initializer = variable != null && variable.hasFlags(Flag.Final) ? initializer(pattern) : null;
                 return initializer instanceof J.Literal &&
-                       String.valueOf(((J.Literal) initializer).getValue()).equals(translatedLiteral(initializer));
+                        String.valueOf(((J.Literal) initializer).getValue()).equals(translatedLiteral(initializer));
             }
 
             private @Nullable Expression initializer(Expression expression) {

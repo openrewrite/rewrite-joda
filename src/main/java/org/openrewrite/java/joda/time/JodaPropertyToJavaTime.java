@@ -46,12 +46,12 @@ public class JodaPropertyToJavaTime extends Recipe {
     // withMaximumValue(), withMinimumValue() and roundFloorCopy() are declared on each instant type's
     // nested Property class, not on AbstractReadableInstantFieldProperty, so every declaring class is named.
     private static final List<MethodMatcher> PROPERTY_METHODS = Stream.of(
-                    "org.joda.time.field.AbstractReadableInstantFieldProperty",
-                    "org.joda.time.DateTime$Property",
-                    "org.joda.time.DateMidnight$Property",
-                    "org.joda.time.LocalDate$Property",
-                    "org.joda.time.LocalTime$Property",
-                    "org.joda.time.LocalDateTime$Property")
+            "org.joda.time.field.AbstractReadableInstantFieldProperty",
+            "org.joda.time.DateTime$Property",
+            "org.joda.time.DateMidnight$Property",
+            "org.joda.time.LocalDate$Property",
+            "org.joda.time.LocalTime$Property",
+            "org.joda.time.LocalDateTime$Property")
             .map(type -> new MethodMatcher(type + " *(..)"))
             .collect(toList());
 

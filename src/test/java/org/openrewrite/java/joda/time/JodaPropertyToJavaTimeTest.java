@@ -28,59 +28,59 @@ class JodaPropertyToJavaTimeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new NoJodaTime(null))
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
+                .recipe(new NoJodaTime(null))
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
     }
 
     @DocumentExample
     @Test
     void propertyIdioms() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.joda.time.DateTime;
-              import org.joda.time.LocalDate;
+                //language=java
+                java(
+                        """
+                                import org.joda.time.DateTime;
+                                import org.joda.time.LocalDate;
 
-              import java.util.Locale;
+                                import java.util.Locale;
 
-              class A {
-                  LocalDate endOfMonth(LocalDate d) {
-                      return d.dayOfMonth().withMaximumValue();
-                  }
+                                class A {
+                                    LocalDate endOfMonth(LocalDate d) {
+                                        return d.dayOfMonth().withMaximumValue();
+                                    }
 
-                  DateTime hour(DateTime d) {
-                      return d.hourOfDay().roundFloorCopy();
-                  }
+                                    DateTime hour(DateTime d) {
+                                        return d.hourOfDay().roundFloorCopy();
+                                    }
 
-                  String month(LocalDate d, Locale locale) {
-                      return d.monthOfYear().getAsText(locale);
-                  }
-              }
-              """,
-            """
-              import java.time.LocalDate;
-              import java.time.ZonedDateTime;
-              import java.time.format.TextStyle;
-              import java.time.temporal.ChronoUnit;
-              import java.time.temporal.TemporalAdjusters;
-              import java.util.Locale;
+                                    String month(LocalDate d, Locale locale) {
+                                        return d.monthOfYear().getAsText(locale);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.LocalDate;
+                                import java.time.ZonedDateTime;
+                                import java.time.format.TextStyle;
+                                import java.time.temporal.ChronoUnit;
+                                import java.time.temporal.TemporalAdjusters;
+                                import java.util.Locale;
 
-              class A {
-                  LocalDate endOfMonth(LocalDate d) {
-                      return d.with(TemporalAdjusters.lastDayOfMonth());
-                  }
+                                class A {
+                                    LocalDate endOfMonth(LocalDate d) {
+                                        return d.with(TemporalAdjusters.lastDayOfMonth());
+                                    }
 
-                  ZonedDateTime hour(ZonedDateTime d) {
-                      return d.truncatedTo(ChronoUnit.HOURS);
-                  }
+                                    ZonedDateTime hour(ZonedDateTime d) {
+                                        return d.truncatedTo(ChronoUnit.HOURS);
+                                    }
 
-                  String month(LocalDate d, Locale locale) {
-                      return d.getMonth().getDisplayName(TextStyle.FULL, locale);
-                  }
-              }
-              """
-          )
+                                    String month(LocalDate d, Locale locale) {
+                                        return d.getMonth().getDisplayName(TextStyle.FULL, locale);
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

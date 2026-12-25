@@ -125,7 +125,7 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("ZonedDateTime.ofInstant(Instant.ofEpochMilli(#{any(long)}), #{any(java.time.ZoneId)})")
                             .imports("java.time.ZonedDateTime", "java.time.Instant", "java.time.ZoneId").build()
                             .apply(getCursor(), nc.getCoordinates().replace(),
-                            nc.getArguments().get(0), nc.getArguments().get(1));
+                                    nc.getArguments().get(0), nc.getArguments().get(1));
                 }
                 if (NEW_DT_5.matches(newClass)) {
                     maybeAddImport("java.time.ZonedDateTime");
@@ -133,8 +133,8 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("ZonedDateTime.of(#{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, 0, 0, ZoneId.systemDefault())")
                             .imports("java.time.ZonedDateTime", "java.time.ZoneId").build()
                             .apply(getCursor(), nc.getCoordinates().replace(),
-                            nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
-                            nc.getArguments().get(3), nc.getArguments().get(4));
+                                    nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
+                                    nc.getArguments().get(3), nc.getArguments().get(4));
                 }
                 if (NEW_DT_5_ZONE.matches(newClass)) {
                     maybeAddImport("java.time.ZonedDateTime");
@@ -142,8 +142,8 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("ZonedDateTime.of(#{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, 0, 0, #{any(java.time.ZoneId)})")
                             .imports("java.time.ZonedDateTime", "java.time.ZoneId").build()
                             .apply(getCursor(), nc.getCoordinates().replace(),
-                            nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
-                            nc.getArguments().get(3), nc.getArguments().get(4), nc.getArguments().get(5));
+                                    nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
+                                    nc.getArguments().get(3), nc.getArguments().get(4), nc.getArguments().get(5));
                 }
                 if (NEW_DT_6.matches(newClass)) {
                     maybeAddImport("java.time.ZonedDateTime");
@@ -151,8 +151,8 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("ZonedDateTime.of(#{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, 0, ZoneId.systemDefault())")
                             .imports("java.time.ZonedDateTime", "java.time.ZoneId").build()
                             .apply(getCursor(), nc.getCoordinates().replace(),
-                            nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
-                            nc.getArguments().get(3), nc.getArguments().get(4), nc.getArguments().get(5));
+                                    nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
+                                    nc.getArguments().get(3), nc.getArguments().get(4), nc.getArguments().get(5));
                 }
                 if (NEW_DT_6_ZONE.matches(newClass)) {
                     maybeAddImport("java.time.ZonedDateTime");
@@ -160,9 +160,9 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("ZonedDateTime.of(#{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, #{any(int)}, 0, #{any(java.time.ZoneId)})")
                             .imports("java.time.ZonedDateTime", "java.time.ZoneId").build()
                             .apply(getCursor(), nc.getCoordinates().replace(),
-                            nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
-                            nc.getArguments().get(3), nc.getArguments().get(4), nc.getArguments().get(5),
-                            nc.getArguments().get(6));
+                                    nc.getArguments().get(0), nc.getArguments().get(1), nc.getArguments().get(2),
+                                    nc.getArguments().get(3), nc.getArguments().get(4), nc.getArguments().get(5),
+                                    nc.getArguments().get(6));
                 }
                 if (NEW_DT_7.matches(newClass)) {
                     maybeAddImport("java.time.ZonedDateTime");
@@ -229,7 +229,7 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("ZonedDateTime.ofInstant(Instant.ofEpochMilli(#{any(long)}), #{any(java.time.ZonedDateTime)}.getZone())")
                             .imports("java.time.ZonedDateTime", "java.time.Instant").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getArguments().get(0), m.getSelect());
+                                    m.getArguments().get(0), m.getSelect());
                 }
 
                 // Chain expansion
@@ -241,7 +241,7 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.with(#{any(java.time.temporal.TemporalAdjuster)})")
                             .imports("java.time.temporal.TemporalAdjuster").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
                 if (WITH_TIME.matches(method)) {
                     List<Expression> args = new ArrayList<>(m.getArguments());
@@ -255,7 +255,7 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.with(#{any(java.time.temporal.TemporalAdjuster)})")
                             .imports("java.time.temporal.TemporalAdjuster").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
 
                 // Duration-related
@@ -264,21 +264,21 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.plus(Duration.ofMillis(#{any(long)}).multipliedBy(#{any(int)}))")
                             .imports("java.time.Duration").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0), m.getArguments().get(1));
+                                    m.getSelect(), m.getArguments().get(0), m.getArguments().get(1));
                 }
                 if (PLUS_LONG.matches(method) || PLUS_MILLIS.matches(method)) {
                     maybeAddImport("java.time.Duration");
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.plus(Duration.ofMillis(#{any(long)}))")
                             .imports("java.time.Duration").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
                 if (MINUS_LONG.matches(method) || MINUS_MILLIS.matches(method)) {
                     maybeAddImport("java.time.Duration");
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.minus(Duration.ofMillis(#{any(long)}))")
                             .imports("java.time.Duration").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
 
                 // ChronoField/IsoFields setters
@@ -287,21 +287,21 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.with(IsoFields.WEEK_BASED_YEAR, #{any(int)})")
                             .imports("java.time.temporal.IsoFields").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
                 if (WITH_WEEK_OF_WEEKYEAR.matches(method)) {
                     maybeAddImport("java.time.temporal.IsoFields");
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, #{any(int)})")
                             .imports("java.time.temporal.IsoFields").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
                 if (WITH_DAY_OF_WEEK.matches(method)) {
                     maybeAddImport("java.time.temporal.ChronoField");
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.with(ChronoField.DAY_OF_WEEK, #{any(int)})")
                             .imports("java.time.temporal.ChronoField").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
                 if (WITH_MILLIS_OF_SECOND.matches(method)) {
                     List<Expression> args = new ArrayList<>(m.getArguments());
@@ -315,7 +315,7 @@ public class JodaDateTimeToJavaTime extends Recipe {
                     return JavaTemplate.builder("#{any(java.time.ZonedDateTime)}.with(ChronoField.MILLI_OF_DAY, #{any(int)})")
                             .imports("java.time.temporal.ChronoField").build()
                             .apply(getCursor(), m.getCoordinates().replace(),
-                            m.getSelect(), m.getArguments().get(0));
+                                    m.getSelect(), m.getArguments().get(0));
                 }
 
                 // AbstractDateTime getters that need structural changes

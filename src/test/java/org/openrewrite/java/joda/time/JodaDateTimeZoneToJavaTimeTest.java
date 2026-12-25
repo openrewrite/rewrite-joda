@@ -32,8 +32,8 @@ class JodaDateTimeZoneToJavaTimeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new NoJodaTime(null))
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
+                .recipe(new NoJodaTime(null))
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
     }
 
     @DocumentExample
@@ -41,117 +41,117 @@ class JodaDateTimeZoneToJavaTimeTest implements RewriteTest {
     void migrateDateTimeZone() {
         //language=java
         rewriteRun(
-          // ChangeType renames the types in a call's Joda-Time method but keeps the method, such as plusDays(int)
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-              import org.joda.time.DateTimeZone;
-              import java.util.TimeZone;
+                // ChangeType renames the types in a call's Joda-Time method but keeps the method, such as plusDays(int)
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.joda.time.DateTimeZone;
+                                import java.util.TimeZone;
 
-              class A {
-                  public void foo() {
-                      DateTimeZone.UTC.toString();
-                      DateTimeZone.forID("America/New_York");
-                      DateTimeZone.forOffsetHours(2);
-                      DateTimeZone.forOffsetHoursMinutes(5, 30);
-                      DateTimeZone.forTimeZone(TimeZone.getTimeZone("America/New_York"));
-                  }
-              }
-              """,
-            """
-              import java.time.ZoneId;
-              import java.time.ZoneOffset;
-              import java.util.TimeZone;
+                                class A {
+                                    public void foo() {
+                                        DateTimeZone.UTC.toString();
+                                        DateTimeZone.forID("America/New_York");
+                                        DateTimeZone.forOffsetHours(2);
+                                        DateTimeZone.forOffsetHoursMinutes(5, 30);
+                                        DateTimeZone.forTimeZone(TimeZone.getTimeZone("America/New_York"));
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.ZoneId;
+                                import java.time.ZoneOffset;
+                                import java.util.TimeZone;
 
-              class A {
-                  public void foo() {
-                      ZoneOffset.UTC.toString();
-                      ZoneId.of("America/New_York");
-                      ZoneOffset.ofHours(2);
-                      ZoneOffset.ofHoursMinutes(5, 30);
-                      TimeZone.getTimeZone("America/New_York").toZoneId();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void foo() {
+                                        ZoneOffset.UTC.toString();
+                                        ZoneId.of("America/New_York");
+                                        ZoneOffset.ofHours(2);
+                                        ZoneOffset.ofHoursMinutes(5, 30);
+                                        TimeZone.getTimeZone("America/New_York").toZoneId();
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dateTimeZoneAccessors() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.joda.time.DateTimeZone;
+                //language=java
+                java(
+                        """
+                                import org.joda.time.DateTimeZone;
 
-              import java.util.TimeZone;
+                                import java.util.TimeZone;
 
-              class A {
-                  String id() {
-                      return DateTimeZone.getDefault().getID();
-                  }
+                                class A {
+                                    String id() {
+                                        return DateTimeZone.getDefault().getID();
+                                    }
 
-                  TimeZone timeZone(DateTimeZone zone) {
-                      return zone.toTimeZone();
-                  }
-              }
-              """,
-            """
-              import java.time.ZoneId;
-              import java.util.TimeZone;
+                                    TimeZone timeZone(DateTimeZone zone) {
+                                        return zone.toTimeZone();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.ZoneId;
+                                import java.util.TimeZone;
 
-              class A {
-                  String id() {
-                      return ZoneId.systemDefault().getId();
-                  }
+                                class A {
+                                    String id() {
+                                        return ZoneId.systemDefault().getId();
+                                    }
 
-                  TimeZone timeZone(ZoneId zone) {
-                      return TimeZone.getTimeZone(zone);
-                  }
-              }
-              """
-          )
+                                    TimeZone timeZone(ZoneId zone) {
+                                        return TimeZone.getTimeZone(zone);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void utcThroughStaticImportAndFullyQualified() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.joda.time.DateTime;
+                //language=java
+                java(
+                        """
+                                import org.joda.time.DateTime;
 
-              import static org.joda.time.DateTimeZone.UTC;
+                                import static org.joda.time.DateTimeZone.UTC;
 
-              class A {
-                  DateTime now() {
-                      return DateTime.now(UTC);
-                  }
+                                class A {
+                                    DateTime now() {
+                                        return DateTime.now(UTC);
+                                    }
 
-                  Object utc() {
-                      return org.joda.time.DateTimeZone.UTC;
-                  }
-              }
-              """,
-            """
-              import java.time.ZoneOffset;
-              import java.time.ZonedDateTime;
+                                    Object utc() {
+                                        return org.joda.time.DateTimeZone.UTC;
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.ZoneOffset;
+                                import java.time.ZonedDateTime;
 
-              import static java.time.ZoneOffset.UTC;
+                                import static java.time.ZoneOffset.UTC;
 
-              class A {
-                  ZonedDateTime now() {
-                      return ZonedDateTime.now(UTC);
-                  }
+                                class A {
+                                    ZonedDateTime now() {
+                                        return ZonedDateTime.now(UTC);
+                                    }
 
-                  Object utc() {
-                      return ZoneOffset.UTC;
-                  }
-              }
-              """
-          )
+                                    Object utc() {
+                                        return ZoneOffset.UTC;
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

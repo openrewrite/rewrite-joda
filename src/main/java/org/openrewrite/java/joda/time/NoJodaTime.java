@@ -151,7 +151,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
     private static final String JODA_TIME_TYPE = "org\\.joda\\.time(?:\\.[a-z]+)*\\.[A-Z]\\w*";
     private static final Pattern XML_JODA_TIME_TYPE_REFERENCE = Pattern.compile(
             "\\b((?:key|value|class|type|key-type|value-type|javaType|returnType)\\s*=\\s*\"(" + JODA_TIME_TYPE + ")\")" +
-            "|(<(?:key|value|class|type)>\\s*(" + JODA_TIME_TYPE + ")\\s*</)");
+                    "|(<(?:key|value|class|type)>\\s*(" + JODA_TIME_TYPE + ")\\s*</)");
     private static final Pattern XML_MAPPED_PROPERTY_TYPE = Pattern.compile(
             "<(?:property|element|id|key-property|version|timestamp)\\b[^>]*\\btype\\s*=\\s*\"([^\"]+)\"");
     private static final Pattern JADIRA_PERSISTED_TYPE = Pattern.compile("Persistent([A-Z][A-Za-z]*)");
@@ -172,10 +172,10 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
     @Option(displayName = "Joda-Time types to migrate anyway",
             description = "Fully qualified Joda-Time types to migrate even where the repository registers or looks them up " +
-                          "by their type, which otherwise keeps them on Joda-Time throughout the repository. Use this after " +
-                          "reviewing the registrations named in the Joda-Time migration blockers data table. The files " +
-                          "that hold those registrations stay on Joda-Time, so update them by hand, including the files " +
-                          "that convert or bind values of these types.",
+                    "by their type, which otherwise keeps them on Joda-Time throughout the repository. Use this after " +
+                    "reviewing the registrations named in the Joda-Time migration blockers data table. The files " +
+                    "that hold those registrations stay on Joda-Time, so update them by hand, including the files " +
+                    "that convert or bind values of these types.",
             example = "org.joda.time.DateTime",
             required = false)
     @Nullable
@@ -274,8 +274,8 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                         for (Map.Entry<String, String> pinned : pinnedTypes.entrySet()) {
                             if (!candidate.pinnedTypes.containsKey(pinned.getKey()) && TypeUtils.isAssignableTo(pinned.getKey(), jodaType)) {
                                 fileProblems.add("Uses `" + jodaType.getFullyQualifiedName() + "`, which stays on Joda-Time in this repository because " +
-                                                 (pinned.getKey().equals(jodaType.getFullyQualifiedName()) ? "it" : "`" + pinned.getKey() + "`") +
-                                                 " " + pinned.getValue());
+                                        (pinned.getKey().equals(jodaType.getFullyQualifiedName()) ? "it" : "`" + pinned.getKey() + "`") +
+                                        " " + pinned.getValue());
                                 break;
                             }
                         }
@@ -742,7 +742,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                             }
                             if (method.getMethodType() != null && method.getMethodType().getParameterTypes().stream()
                                     .anyMatch(parameter -> mentionsJodaTime(parameter, 0)) &&
-                                jodaOverloads.merge(method.getSimpleName(), 1, Integer::sum) > 1) {
+                                    jodaOverloads.merge(method.getSimpleName(), 1, Integer::sum) > 1) {
                                 return true;
                             }
                         }
@@ -758,7 +758,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                         }
                         String name = type.getFullyQualifiedName();
                         if (NON_REGISTERING_ANNOTATION_PACKAGES.stream().noneMatch(name::startsWith) &&
-                            !NULLNESS_ANNOTATIONS.contains(type.getClassName())) {
+                                !NULLNESS_ANNOTATIONS.contains(type.getClassName())) {
                             return true;
                         }
                     }
@@ -798,9 +798,9 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                 @Override
                 public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, Candidate c) {
                     if (DATE_TIME_PARSE_FORMATTER.matches(method) ||
-                        JODA_TIME_PARSE.matches(method) && method.getMethodType() != null &&
-                        !TypeUtils.isOfClassType(method.getMethodType().getDeclaringType(), "org.joda.time.Duration") &&
-                        !parsesTheSame(method.getMethodType().getDeclaringType(), method.getArguments().get(0))) {
+                            JODA_TIME_PARSE.matches(method) && method.getMethodType() != null &&
+                                    !TypeUtils.isOfClassType(method.getMethodType().getDeclaringType(), "org.joda.time.Duration") &&
+                                    !parsesTheSame(method.getMethodType().getDeclaringType(), method.getArguments().get(0))) {
                         c.jodaParses.add(method.getId());
                     }
                     if (JodaAbstractInstantToJavaTime.isReadableInstantComparison(method.getMethodType()) &&
@@ -859,12 +859,12 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                     }
                     JavaType parameter = declared.getParameterTypes().get(index);
                     if (!(parameter instanceof JavaType.Parameterized) || !TypeUtils.isOfClassType(parameter, "java.lang.Class") ||
-                        ((JavaType.Parameterized) parameter).getTypeParameters().size() != 1) {
+                            ((JavaType.Parameterized) parameter).getTypeParameters().size() != 1) {
                         return false;
                     }
                     JavaType typeParameter = ((JavaType.Parameterized) parameter).getTypeParameters().get(0);
                     return typeParameter instanceof JavaType.GenericTypeVariable &&
-                           !"?".equals(((JavaType.GenericTypeVariable) typeParameter).getName());
+                            !"?".equals(((JavaType.GenericTypeVariable) typeParameter).getName());
                 }
 
                 @Override
@@ -1025,7 +1025,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                         if (provider != ancestor && provider.getKind() != JavaType.FullyQualified.Kind.Interface) {
                             for (JavaType.Method implementation : provider.getMethods()) {
                                 if (!implementation.hasFlags(Flag.Abstract) && implementation.getName().equals(method.getName()) &&
-                                    implementation.getParameterTypes().size() == method.getParameterTypes().size()) {
+                                        implementation.getParameterTypes().size() == method.getParameterTypes().size()) {
                                     share(implementation, candidate, declaredTypes);
                                 }
                             }
@@ -1064,7 +1064,7 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
                             if ("name".equals(key) && assignment.getAssignment() instanceof J.Literal) {
                                 name = String.valueOf(((J.Literal) assignment.getAssignment()).getValue());
                             } else if ("typeClass".equals(key) &&
-                                       String.valueOf(assignment.getAssignment().getType()).toLowerCase(Locale.ROOT).contains("joda")) {
+                                    String.valueOf(assignment.getAssignment().getType()).toLowerCase(Locale.ROOT).contains("joda")) {
                                 userType = String.valueOf(assignment.getAssignment().getType());
                             }
                         }
@@ -1317,11 +1317,11 @@ public class NoJodaTime extends ScanningRecipe<NoJodaTime.Accumulator> {
 
     private static boolean hasMember(Class<?> owner, String name) {
         return PUBLIC_FIELD_NAMES.get(owner).contains(name) ||
-               Arrays.stream(PUBLIC_METHODS.get(owner)).anyMatch(m -> m.getName().equals(name));
+                Arrays.stream(PUBLIC_METHODS.get(owner)).anyMatch(m -> m.getName().equals(name));
     }
 
     private static boolean hasMethod(Class<?> receiver, String name, boolean isStatic, List<Expression> arguments,
-                                     @Nullable JavaType returnType) {
+            @Nullable JavaType returnType) {
         for (Method method : PUBLIC_METHODS.get(receiver)) {
             if (method.getName().equals(name) && Modifier.isStatic(method.getModifiers()) == isStatic && accepts(method, arguments) &&
                     (method.getGenericReturnType() instanceof TypeVariable || returns(method.getReturnType(), returnType))) {
