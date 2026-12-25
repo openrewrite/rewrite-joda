@@ -32,76 +32,76 @@ class JodaDateTimeConstantsToJavaTimeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new NoJodaTime(null))
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
+                .recipe(new NoJodaTime(null))
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
     }
 
     @DocumentExample
     @Test
     void compareDayOfWeekWithNamedWeekday() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.joda.time.DateTime;
-              import org.joda.time.DateTimeConstants;
-              import org.joda.time.LocalDate;
+                //language=java
+                java(
+                        """
+                                import org.joda.time.DateTime;
+                                import org.joda.time.DateTimeConstants;
+                                import org.joda.time.LocalDate;
 
-              class A {
-                  boolean isSaturday(LocalDate date) {
-                      return date.getDayOfWeek() == DateTimeConstants.SATURDAY;
-                  }
+                                class A {
+                                    boolean isSaturday(LocalDate date) {
+                                        return date.getDayOfWeek() == DateTimeConstants.SATURDAY;
+                                    }
 
-                  boolean isNotSunday(DateTime dateTime) {
-                      return DateTimeConstants.SUNDAY != dateTime.getDayOfWeek();
-                  }
-              }
-              """,
-            """
-              import java.time.DayOfWeek;
-              import java.time.LocalDate;
-              import java.time.ZonedDateTime;
+                                    boolean isNotSunday(DateTime dateTime) {
+                                        return DateTimeConstants.SUNDAY != dateTime.getDayOfWeek();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.DayOfWeek;
+                                import java.time.LocalDate;
+                                import java.time.ZonedDateTime;
 
-              class A {
-                  boolean isSaturday(LocalDate date) {
-                      return date.getDayOfWeek() == DayOfWeek.SATURDAY;
-                  }
+                                class A {
+                                    boolean isSaturday(LocalDate date) {
+                                        return date.getDayOfWeek() == DayOfWeek.SATURDAY;
+                                    }
 
-                  boolean isNotSunday(ZonedDateTime dateTime) {
-                      return dateTime.getDayOfWeek() != DayOfWeek.SUNDAY;
-                  }
-              }
-              """
-          )
+                                    boolean isNotSunday(ZonedDateTime dateTime) {
+                                        return dateTime.getDayOfWeek() != DayOfWeek.SUNDAY;
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dateTimeWithNamedWeekday() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.joda.time.DateTime;
-              import org.joda.time.DateTimeConstants;
+                //language=java
+                java(
+                        """
+                                import org.joda.time.DateTime;
+                                import org.joda.time.DateTimeConstants;
 
-              class A {
-                  DateTime start(DateTime dateTime) {
-                      return dateTime.withDayOfWeek(DateTimeConstants.MONDAY);
-                  }
-              }
-              """,
-            """
-              import java.time.DayOfWeek;
-              import java.time.ZonedDateTime;
+                                class A {
+                                    DateTime start(DateTime dateTime) {
+                                        return dateTime.withDayOfWeek(DateTimeConstants.MONDAY);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.DayOfWeek;
+                                import java.time.ZonedDateTime;
 
-              class A {
-                  ZonedDateTime start(ZonedDateTime dateTime) {
-                      return dateTime.with(DayOfWeek.MONDAY);
-                  }
-              }
-              """
-          )
+                                class A {
+                                    ZonedDateTime start(ZonedDateTime dateTime) {
+                                        return dateTime.with(DayOfWeek.MONDAY);
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -116,62 +116,62 @@ class JodaDateTimeConstantsToJavaTimeTest implements RewriteTest {
         @Test
         void doNotChangeEvaluatedChronoFieldQualifier() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.time.LocalDate;
-                  import java.time.temporal.ChronoField;
-                  import org.joda.time.DateTimeConstants;
+                    //language=java
+                    java(
+                            """
+                                    import java.time.LocalDate;
+                                    import java.time.temporal.ChronoField;
+                                    import org.joda.time.DateTimeConstants;
 
-                  class A {
-                      ChronoField field() {
-                          throw new IllegalStateException();
-                      }
+                                    class A {
+                                        ChronoField field() {
+                                            throw new IllegalStateException();
+                                        }
 
-                      LocalDate start(LocalDate date) {
-                          return date.with(field().DAY_OF_WEEK, DateTimeConstants.MONDAY);
-                      }
-                  }
-                  """
-              )
+                                        LocalDate start(LocalDate date) {
+                                            return date.with(field().DAY_OF_WEEK, DateTimeConstants.MONDAY);
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeComparisonWithNullableDayOfWeek() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import java.time.DayOfWeek;
-                  import org.joda.time.DateTimeConstants;
+                    //language=java
+                    java(
+                            """
+                                    import java.time.DayOfWeek;
+                                    import org.joda.time.DateTimeConstants;
 
-                  class A {
-                      boolean isMonday(DayOfWeek day) {
-                          return day.getValue() == DateTimeConstants.MONDAY;
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        boolean isMonday(DayOfWeek day) {
+                                            return day.getValue() == DateTimeConstants.MONDAY;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
 
         @Test
         void doNotChangeOrderedWeekdayComparison() {
             rewriteRun(
-              //language=java
-              java(
-                """
-                  import org.joda.time.DateTimeConstants;
-                  import org.joda.time.LocalDate;
+                    //language=java
+                    java(
+                            """
+                                    import org.joda.time.DateTimeConstants;
+                                    import org.joda.time.LocalDate;
 
-                  class A {
-                      boolean isWeekend(LocalDate date) {
-                          return date.getDayOfWeek() >= DateTimeConstants.SATURDAY;
-                      }
-                  }
-                  """
-              )
+                                    class A {
+                                        boolean isWeekend(LocalDate date) {
+                                            return date.getDayOfWeek() >= DateTimeConstants.SATURDAY;
+                                        }
+                                    }
+                                    """
+                    )
             );
         }
     }

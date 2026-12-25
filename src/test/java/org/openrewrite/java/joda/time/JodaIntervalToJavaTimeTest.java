@@ -32,8 +32,8 @@ class JodaIntervalToJavaTimeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new NoJodaTime(null))
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
+                .recipe(new NoJodaTime(null))
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
     }
 
     @DocumentExample
@@ -41,41 +41,41 @@ class JodaIntervalToJavaTimeTest implements RewriteTest {
     void migrateInterval() {
         // language=java
         rewriteRun(
-          // ChangeType renames the types in a call's Joda-Time method but keeps the method, such as plusDays(int)
-          spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
-          java(
-            """
-                import org.joda.time.DateTime;
-                import org.joda.time.Duration;
-                import org.joda.time.Interval;
-                import org.joda.time.DateTimeZone;
+                // ChangeType renames the types in a call's Joda-Time method but keeps the method, such as plusDays(int)
+                spec -> spec.recipeQualityValidation(RecipeQualityValidation.builder().parserTypedTrees(false).build()),
+                java(
+                        """
+                                import org.joda.time.DateTime;
+                                import org.joda.time.Duration;
+                                import org.joda.time.Interval;
+                                import org.joda.time.DateTimeZone;
 
-                class A {
-                    public void foo() {
-                        new Interval(50, 100);
-                        new Interval(50, 100, DateTimeZone.UTC);
-                        new Interval(DateTime.now(), DateTime.now().plusDays(1));
-                        new Interval(DateTime.now(), Duration.standardDays(1));
-                    }
-                }
-                """,
-            """
-              import org.threeten.extra.Interval;
+                                class A {
+                                    public void foo() {
+                                        new Interval(50, 100);
+                                        new Interval(50, 100, DateTimeZone.UTC);
+                                        new Interval(DateTime.now(), DateTime.now().plusDays(1));
+                                        new Interval(DateTime.now(), Duration.standardDays(1));
+                                    }
+                                }
+                                """,
+                        """
+                                import org.threeten.extra.Interval;
 
-              import java.time.Duration;
-              import java.time.Instant;
-              import java.time.ZonedDateTime;
+                                import java.time.Duration;
+                                import java.time.Instant;
+                                import java.time.ZonedDateTime;
 
-              class A {
-                  public void foo() {
-                      Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100));
-                      Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100));
-                      Interval.of(ZonedDateTime.now().toInstant(), ZonedDateTime.now().plusDays(1).toInstant());
-                      Interval.of(ZonedDateTime.now().toInstant(), Duration.ofDays(1));
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void foo() {
+                                        Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100));
+                                        Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100));
+                                        Interval.of(ZonedDateTime.now().toInstant(), ZonedDateTime.now().plusDays(1).toInstant());
+                                        Interval.of(ZonedDateTime.now().toInstant(), Duration.ofDays(1));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -83,38 +83,38 @@ class JodaIntervalToJavaTimeTest implements RewriteTest {
     void migrateAbstractInterval() {
         // language=java
         rewriteRun(
-          java(
-            """
-                import org.joda.time.DateTime;
-                import org.joda.time.Interval;
+                java(
+                        """
+                                import org.joda.time.DateTime;
+                                import org.joda.time.Interval;
 
-                class A {
-                    public void foo() {
-                        new Interval(50, 100).getStart();
-                        new Interval(50, 100).getEnd();
-                        new Interval(50, 100).toDuration();
-                        new Interval(50, 100).toDurationMillis();
-                        new Interval(50, 100).contains(75);
-                    }
-                }
-                """,
-            """
-              import org.threeten.extra.Interval;
+                                class A {
+                                    public void foo() {
+                                        new Interval(50, 100).getStart();
+                                        new Interval(50, 100).getEnd();
+                                        new Interval(50, 100).toDuration();
+                                        new Interval(50, 100).toDurationMillis();
+                                        new Interval(50, 100).contains(75);
+                                    }
+                                }
+                                """,
+                        """
+                                import org.threeten.extra.Interval;
 
-              import java.time.Instant;
-              import java.time.ZoneId;
+                                import java.time.Instant;
+                                import java.time.ZoneId;
 
-              class A {
-                  public void foo() {
-                      Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).getStart().atZone(ZoneId.systemDefault());
-                      Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).getEnd().atZone(ZoneId.systemDefault());
-                      Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).toDuration();
-                      Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).toDuration().toMillis();
-                      Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).contains(Instant.ofEpochMilli(75));
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void foo() {
+                                        Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).getStart().atZone(ZoneId.systemDefault());
+                                        Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).getEnd().atZone(ZoneId.systemDefault());
+                                        Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).toDuration();
+                                        Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).toDuration().toMillis();
+                                        Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100)).contains(Instant.ofEpochMilli(75));
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -122,32 +122,32 @@ class JodaIntervalToJavaTimeTest implements RewriteTest {
     void migrateBaseInterval() {
         // language=java
         rewriteRun(
-          java(
-            """
-                import org.joda.time.Interval;
+                java(
+                        """
+                                import org.joda.time.Interval;
 
-                class A {
-                    public void foo() {
-                        Interval i = new Interval(50, 100);
-                        long s = i.getStartMillis();
-                        long e = i.getEndMillis();
-                    }
-                }
-                """,
-            """
-              import org.threeten.extra.Interval;
+                                class A {
+                                    public void foo() {
+                                        Interval i = new Interval(50, 100);
+                                        long s = i.getStartMillis();
+                                        long e = i.getEndMillis();
+                                    }
+                                }
+                                """,
+                        """
+                                import org.threeten.extra.Interval;
 
-              import java.time.Instant;
+                                import java.time.Instant;
 
-              class A {
-                  public void foo() {
-                      Interval i = Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100));
-                      long s = i.getStart().toEpochMilli();
-                      long e = i.getEnd().toEpochMilli();
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void foo() {
+                                        Interval i = Interval.of(Instant.ofEpochMilli(50), Instant.ofEpochMilli(100));
+                                        long s = i.getStart().toEpochMilli();
+                                        long e = i.getEnd().toEpochMilli();
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

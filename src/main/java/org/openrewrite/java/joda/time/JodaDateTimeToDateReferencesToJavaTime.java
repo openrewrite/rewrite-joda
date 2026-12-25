@@ -85,7 +85,7 @@ public class JodaDateTimeToDateReferencesToJavaTime extends Recipe {
                     supplierExpression = call.getSimpleName() + "((java.util.function.Supplier<java.util.Date>) " + supplierExpression + ")";
                 }
                 J.Block rewritten = JavaTemplate.builder("java.time.Instant " + instant + " = #{any(java.time.ZonedDateTime)}.toInstant();\n" +
-                                "return " + supplierExpression + ";")
+                        "return " + supplierExpression + ";")
                         .contextSensitive()
                         .build()
                         .apply(updateCursor(b), returned.getCoordinates().replace(), receiver);
@@ -158,7 +158,7 @@ public class JodaDateTimeToDateReferencesToJavaTime extends Recipe {
 
     private static boolean isDateSupplier(JavaType.@Nullable Parameterized supplier) {
         return supplier != null && TypeUtils.isOfClassType(supplier, "java.util.function.Supplier") &&
-               supplier.getTypeParameters().size() == 1 &&
-               TypeUtils.isOfClassType(supplier.getTypeParameters().get(0), "java.util.Date");
+                supplier.getTypeParameters().size() == 1 &&
+                TypeUtils.isOfClassType(supplier.getTypeParameters().get(0), "java.util.Date");
     }
 }

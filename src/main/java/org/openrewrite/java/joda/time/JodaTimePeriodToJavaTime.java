@@ -196,24 +196,24 @@ public class JodaTimePeriodToJavaTime extends Recipe {
 
                     private boolean isGetValueCall(J.MethodInvocation m) {
                         return DAYS_GET_DAYS.matches(m) || HOURS_GET_HOURS.matches(m) ||
-                               MINUTES_GET_MINUTES.matches(m) || SECONDS_GET_SECONDS.matches(m);
+                                MINUTES_GET_MINUTES.matches(m) || SECONDS_GET_SECONDS.matches(m);
                     }
 
                     private boolean isBetweenCall(J.MethodInvocation m) {
                         return DAYS_BETWEEN.matches(m) || DAYS_BETWEEN_PARTIAL.matches(m) ||
-                               HOURS_BETWEEN.matches(m) || HOURS_BETWEEN_PARTIAL.matches(m) ||
-                               MINUTES_BETWEEN.matches(m) || MINUTES_BETWEEN_PARTIAL.matches(m) ||
-                               SECONDS_BETWEEN.matches(m) || SECONDS_BETWEEN_PARTIAL.matches(m);
+                                HOURS_BETWEEN.matches(m) || HOURS_BETWEEN_PARTIAL.matches(m) ||
+                                MINUTES_BETWEEN.matches(m) || MINUTES_BETWEEN_PARTIAL.matches(m) ||
+                                SECONDS_BETWEEN.matches(m) || SECONDS_BETWEEN_PARTIAL.matches(m);
                     }
 
                     private boolean isFactoryCall(J.MethodInvocation m) {
                         return DAYS_DAYS.matches(m) || HOURS_HOURS.matches(m) ||
-                               MINUTES_MINUTES.matches(m) || SECONDS_SECONDS.matches(m);
+                                MINUTES_MINUTES.matches(m) || SECONDS_SECONDS.matches(m);
                     }
 
                     private boolean isToStandardDuration(J.MethodInvocation m) {
                         return DAYS_TO_STANDARD_DURATION.matches(m) || HOURS_TO_STANDARD_DURATION.matches(m) ||
-                               MINUTES_TO_STANDARD_DURATION.matches(m) || SECONDS_TO_STANDARD_DURATION.matches(m);
+                                MINUTES_TO_STANDARD_DURATION.matches(m) || SECONDS_TO_STANDARD_DURATION.matches(m);
                     }
 
                     private String getChronoUnit(String fullyQualifiedTypeName) {

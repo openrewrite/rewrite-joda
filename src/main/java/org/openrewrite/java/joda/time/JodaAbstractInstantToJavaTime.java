@@ -91,12 +91,12 @@ public class JodaAbstractInstantToJavaTime extends Recipe {
         if (unwrapped instanceof J.MethodInvocation && TO_INSTANT.matches(unwrapped)) {
             Expression select = ((J.MethodInvocation) unwrapped).getSelect();
             return select != null && (TypeUtils.isOfClassType(select.getType(), "org.joda.time.DateTime") ||
-                                      TypeUtils.isOfClassType(select.getType(), "org.joda.time.Instant"));
+                    TypeUtils.isOfClassType(select.getType(), "org.joda.time.Instant"));
         }
         return unwrapped instanceof J.NewClass || DATE_TIME_NOW.matches(unwrapped) || INSTANT_NOW.matches(unwrapped) ||
-               DATE_TIME_PLUS.matches(unwrapped) || DATE_TIME_MINUS.matches(unwrapped) ||
-               INSTANT_PLUS.matches(unwrapped) || INSTANT_MINUS.matches(unwrapped) || REQUIRE_NON_NULL.matches(unwrapped) ||
-               ZONED_DATE_TIME_NOW.matches(unwrapped);
+                DATE_TIME_PLUS.matches(unwrapped) || DATE_TIME_MINUS.matches(unwrapped) ||
+                INSTANT_PLUS.matches(unwrapped) || INSTANT_MINUS.matches(unwrapped) || REQUIRE_NON_NULL.matches(unwrapped) ||
+                ZONED_DATE_TIME_NOW.matches(unwrapped);
     }
 
     @Override
@@ -163,7 +163,7 @@ public class JodaAbstractInstantToJavaTime extends Recipe {
             }
 
             private J compare(J.MethodInvocation method, String receiver, String argument, @Nullable String operator,
-                              Expression select, Expression value) {
+                    Expression select, Expression value) {
                 // Evaluate both operands before dereferencing the receiver.
                 String compare = EPOCH_MILLIS_COMPARATOR + ".compare(" + receiver + ", " + argument + ")";
                 Boolean discarded = isResultDiscarded();
@@ -276,7 +276,7 @@ public class JodaAbstractInstantToJavaTime extends Recipe {
                 }
                 String predicate = "java.util.function.BiPredicate<" + receiverType + ", java.lang.Long>";
                 J.MemberReference rewritten = JavaTemplate.builder("((" + predicate + ") (" + receiver + ", " +
-                                millis + ") -> " + comparison + ")::test")
+                        millis + ") -> " + comparison + ")::test")
                         .bindType(predicate)
                         .build()
                         .apply(updateCursor(reference), reference.getCoordinates().replace());
@@ -306,10 +306,10 @@ public class JodaAbstractInstantToJavaTime extends Recipe {
             }
 
             private J captureReference(J.MemberReference reference, String receiverType, String receiver,
-                                       String functionType, String lambda, String methodName) {
+                    String functionType, String lambda, String methodName) {
                 J.MemberReference rewritten = JavaTemplate.builder("((java.util.function.Function<" + receiverType + ", " +
-                                functionType + ">) " + receiver + " -> " + lambda + ").apply(" +
-                                "java.util.Objects.requireNonNull(#{any(" + receiverType + ")}))::" + methodName)
+                        functionType + ">) " + receiver + " -> " + lambda + ").apply(" +
+                        "java.util.Objects.requireNonNull(#{any(" + receiverType + ")}))::" + methodName)
                         .bindType(functionType)
                         .build()
                         .apply(updateCursor(reference), reference.getCoordinates().replace(), reference.getContaining());

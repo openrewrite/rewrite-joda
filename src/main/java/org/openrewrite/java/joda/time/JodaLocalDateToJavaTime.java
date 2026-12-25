@@ -130,7 +130,7 @@ public class JodaLocalDateToJavaTime extends Recipe {
                     maybeAddImport("java.time.Instant");
                     maybeAddImport("java.time.ZoneId");
                     return JavaTemplate.builder("Instant.ofEpochMilli(#{any(java.util.Date)}.getTime()).atZone(ZoneId.systemDefault())." +
-                                    (FROM_DATE_FIELDS.matches(method) ? "toLocalDate()" : "toLocalDateTime()"))
+                            (FROM_DATE_FIELDS.matches(method) ? "toLocalDate()" : "toLocalDateTime()"))
                             .imports("java.time.Instant", "java.time.ZoneId").build()
                             .apply(getCursor(), m.getCoordinates().replace(), m.getArguments().get(0));
                 }
@@ -138,8 +138,8 @@ public class JodaLocalDateToJavaTime extends Recipe {
                     maybeAddImport("java.time.ZoneId");
                     maybeAddImport("java.util.Date");
                     return JavaTemplate.builder(TO_DATE.matches(method) ?
-                                    "Date.from(#{any(java.time.LocalDate)}.atStartOfDay(ZoneId.systemDefault()).toInstant())" :
-                                    "Date.from(#{any(java.time.LocalDateTime)}.atZone(ZoneId.systemDefault()).toInstant())")
+                            "Date.from(#{any(java.time.LocalDate)}.atStartOfDay(ZoneId.systemDefault()).toInstant())" :
+                            "Date.from(#{any(java.time.LocalDateTime)}.atZone(ZoneId.systemDefault()).toInstant())")
                             .imports("java.time.ZoneId", "java.util.Date").build()
                             .apply(getCursor(), m.getCoordinates().replace(), m.getSelect());
                 }

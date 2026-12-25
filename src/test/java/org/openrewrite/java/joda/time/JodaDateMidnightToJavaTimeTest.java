@@ -31,8 +31,8 @@ class JodaDateMidnightToJavaTimeTest implements RewriteTest {
     @Override
     public void defaults(RecipeSpec spec) {
         spec
-          .recipe(new NoJodaTime(null))
-          .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
+                .recipe(new NoJodaTime(null))
+                .parser(JavaParser.fromJavaVersion().classpathFromResources(new InMemoryExecutionContext(), "joda-time-2", "threeten-extra-1"));
     }
 
     @DocumentExample
@@ -40,27 +40,27 @@ class JodaDateMidnightToJavaTimeTest implements RewriteTest {
     void dateMidnightConstructor() {
         // language=java
         rewriteRun(
-          java(
-            """
-              import org.joda.time.DateMidnight;
+                java(
+                        """
+                                import org.joda.time.DateMidnight;
 
-              class A {
-                  public void foo() {
-                      new DateMidnight();
-                  }
-              }
-              """,
-            """
-              import java.time.LocalDate;
-              import java.time.ZoneId;
+                                class A {
+                                    public void foo() {
+                                        new DateMidnight();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.LocalDate;
+                                import java.time.ZoneId;
 
-              class A {
-                  public void foo() {
-                      LocalDate.now().atStartOfDay(ZoneId.systemDefault());
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void foo() {
+                                        LocalDate.now().atStartOfDay(ZoneId.systemDefault());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
@@ -68,56 +68,56 @@ class JodaDateMidnightToJavaTimeTest implements RewriteTest {
     void dateMidnightNow() {
         // language=java
         rewriteRun(
-          java(
-            """
-              import org.joda.time.DateMidnight;
+                java(
+                        """
+                                import org.joda.time.DateMidnight;
 
-              class A {
-                  public void foo() {
-                      DateMidnight.now();
-                  }
-              }
-              """,
-            """
-              import java.time.LocalDate;
-              import java.time.ZoneId;
+                                class A {
+                                    public void foo() {
+                                        DateMidnight.now();
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.LocalDate;
+                                import java.time.ZoneId;
 
-              class A {
-                  public void foo() {
-                      LocalDate.now().atStartOfDay(ZoneId.systemDefault());
-                  }
-              }
-              """
-          )
+                                class A {
+                                    public void foo() {
+                                        LocalDate.now().atStartOfDay(ZoneId.systemDefault());
+                                    }
+                                }
+                                """
+                )
         );
     }
 
     @Test
     void dateMidnightFromFields() {
         rewriteRun(
-          //language=java
-          java(
-            """
-              import org.joda.time.DateMidnight;
+                //language=java
+                java(
+                        """
+                                import org.joda.time.DateMidnight;
 
-              class A {
-                  DateMidnight spring() {
-                      return new DateMidnight(2012, 3, 20);
-                  }
-              }
-              """,
-            """
-              import java.time.LocalDate;
-              import java.time.ZoneId;
-              import java.time.ZonedDateTime;
+                                class A {
+                                    DateMidnight spring() {
+                                        return new DateMidnight(2012, 3, 20);
+                                    }
+                                }
+                                """,
+                        """
+                                import java.time.LocalDate;
+                                import java.time.ZoneId;
+                                import java.time.ZonedDateTime;
 
-              class A {
-                  ZonedDateTime spring() {
-                      return LocalDate.of(2012, 3, 20).atStartOfDay(ZoneId.systemDefault());
-                  }
-              }
-              """
-          )
+                                class A {
+                                    ZonedDateTime spring() {
+                                        return LocalDate.of(2012, 3, 20).atStartOfDay(ZoneId.systemDefault());
+                                    }
+                                }
+                                """
+                )
         );
     }
 }

@@ -39,7 +39,7 @@ public class JodaDateTimeConstantsToJavaTime extends Recipe {
     String displayName = "Migrate Joda-Time weekday constants to `DayOfWeek`";
 
     String description = "Replaces `DateTimeConstants` weekdays with `java.time.DayOfWeek` where they set or compare a day of the week, " +
-                         "as in `date.with(ChronoField.DAY_OF_WEEK, DateTimeConstants.MONDAY)` and `date.getDayOfWeek().getValue() == DateTimeConstants.SATURDAY`.";
+            "as in `date.with(ChronoField.DAY_OF_WEEK, DateTimeConstants.MONDAY)` and `date.getDayOfWeek().getValue() == DateTimeConstants.SATURDAY`.";
 
     private static final String DATE_TIME_CONSTANTS = "org.joda.time.DateTimeConstants";
     private static final String CHRONO_FIELD = "java.time.temporal.ChronoField";
